@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Alertas{% endblock %}
+
+{% block content %}
+<div class="topbar-shell px-4 md:px-6 py-4">
+  <h1 class="text-lg md:text-xl font-semibold text-white tracking-wide">Gestion de alertas</h1>
+  <p class="text-xs text-slate-300/80 mt-1">Bounded Context de alertas | MongoDB + Redis Pub/Sub</p>
+</div>
+
+<div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+  <!-- Filtros -->
+  <div class="panel-card p-3 flex flex-wrap gap-2 items-center">
+    <button onclick="cargarAlertas()"
+      class="btn-ui btn-primary">
+      Todas
+    </button>
+    <button onclick="cargarAlertas('generada')"
+      class="btn-ui btn-danger-soft">
+      Generadas
+    </button>
+    <button onclick="cargarAlertas('notificada')"
+      class="btn-ui btn-warn-soft">
+      Notificadas
+    </button>
+    <button onclick="cargarAlertas('resuelta')"
+      class="btn-ui btn-success">
+      Resueltas
+    </button>
+    <div class="ml-auto flex items-center gap-2 text-xs text-slate-300/80">
+      Cache Redis: <span id="cache-count" class="text-blue-400 font-medium">—</span> alertas activas
+    </div>
+  </div>
+
+  <div class="table-shell p-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-slate-400 border-b border-slate-700/70">
+          <th class="pb-2 pr-4">ID</th>
+          <th class="pb-2 pr-4">Paciente</th>
+          <th class="pb-2 pr-4">Sala</th>
+          <th class="pb-2 pr-4">Tipo</th>
+          <th class="pb-2 pr-4">Valor</th>
+          <th class="pb-2 pr-4">Umbral</th>
+          <th class="pb-2 pr-4">Severidad</th>
+          <th class="pb-2 pr-4">Estado</th>
+          <th class="pb-2 pr-4">Hora</th>
+          <th class="pb-2">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-alertas-full" class="divide-y divide-slate-700/50">
+        <tr><td colspan="10" class="py-6 text-center text-slate-500">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SEVERIDAD_CLASES = {
+  CRITICA: 'badge-critica',
+  ALTA:    'badge-alta',
+  MEDIA:   'badge-media',
+};
+const ESTADO_CLASES = {
+  generada:  'bg-red-900/50 text-red-300',
+  notificada:'bg-yellow-900/50 text-yellow-300',
+  resuelta:  'bg-emerald-900/50 text-emerald-300',
+};
+
+async function cargarAlertas(estado = '') {
+  const url = estado ? `/api/alertas?estado=${estado}` : '/api/alertas';
+  const alertas = await fetch(url).then(r => r.json());
+  const tbody = document.getElementById('tabla-alertas-full');
+  if (!alertas.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="py-6 text-center text-slate-500">Sin alertas en este estado.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = alertas.map(a => {
+    const hora = a.timestamp ? a.timestamp.substring(11, 19) : '—';
+    const sev = SEVERIDAD_CLASES[a.severidad] || '';
+    const est = ESTADO_CLASES[a.estado] || '';
+    const acciones = a.estado !== 'resuelta' ? `
+      <button onclick="resolverAlerta('${a.alerta_id}')"
+        class="btn-ui btn-success">
+        Resolver
+      </button>` : '<span class="text-slate-600 text-xs">—</span>';
+    return `<tr class="hover:bg-slate-700/30 transition-colors">
+      <td class="py-2 pr-4 text-xs text-slate-500 font-mono">${a.alerta_id.substring(0,8)}…</td>
+      <td class="py-2 pr-4 font-medium">${a.paciente_id}</td>
+      <td class="py-2 pr-4 text-slate-400">${a.sala || '—'}</td>
+      <td class="py-2 pr-4 font-medium">${a.tipo_anomalia}</td>
+      <td class="py-2 pr-4 text-red-400 font-medium">${a.valor_detectado}</td>
+      <td class="py-2 pr-4 text-slate-400">${a.umbral_esperado}</td>
+      <td class="py-2 pr-4"><span class="px-2 py-0.5 rounded text-xs border ${sev}">${a.severidad}</span></td>
+      <td class="py-2 pr-4"><span class="px-2 py-0.5 rounded text-xs ${est}">${a.estado}</span></td>
+      <td class="py-2 pr-4 text-slate-400 text-xs">${hora}</td>
+      <td class="py-2">${acciones}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function resolverAlerta(id) {
+  await fetch(`/api/alertas/${id}/resolver`, {method:'PATCH'});
+  cargarAlertas();
+}
+
+async function actualizarCache() {
+  const r = await fetch('/api/dashboard').then(r => r.json());
+  document.getElementById('cache-count').textContent = r.alertas_en_cache_redis;
+}
+
+cargarAlertas();
+actualizarCache();
+setInterval(cargarAlertas, 5000);
+setInterval(actualizarCache, 5000);
+</script>
+{% endblock %}

@@ -1,0 +1,213 @@
+:root {
+	--bg-0: #081225;
+	--bg-1: #0f1d36;
+	--bg-2: #142746;
+	--surface-0: rgba(8, 16, 31, 0.8);
+	--surface-1: rgba(15, 27, 48, 0.78);
+	--surface-2: rgba(22, 38, 66, 0.74);
+	--line-soft: rgba(148, 163, 184, 0.2);
+	--line-strong: rgba(148, 163, 184, 0.35);
+	--text-main: #e6eefb;
+	--text-muted: #9db1cf;
+	--accent: #16a34a;
+	--accent-soft: rgba(22, 163, 74, 0.2);
+	--critical: #ef4444;
+	--warn: #f59e0b;
+	--info: #38bdf8;
+	--shadow-lg: 0 22px 45px rgba(4, 10, 20, 0.4);
+	--radius-xl: 16px;
+}
+
+html,
+body {
+	min-height: 100%;
+}
+
+body {
+	font-family: "Space Grotesk", "Segoe UI", sans-serif;
+	color: var(--text-main);
+	background:
+		radial-gradient(1100px 520px at 10% -10%, rgba(56, 189, 248, 0.15), transparent 70%),
+		radial-gradient(900px 420px at 90% -5%, rgba(22, 163, 74, 0.12), transparent 72%),
+		linear-gradient(140deg, var(--bg-0), var(--bg-1) 52%, var(--bg-2));
+}
+
+body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	opacity: 0.25;
+	background-image: linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+	background-size: 26px 26px;
+}
+
+.app-shell {
+	display: flex;
+	min-height: 100vh;
+}
+
+.topbar-shell {
+	background: rgba(9, 18, 35, 0.75);
+	backdrop-filter: blur(12px);
+	border-bottom: 1px solid var(--line-soft);
+	box-shadow: 0 4px 12px rgba(4, 10, 20, 0.3);
+}
+
+.sidebar-shell {
+	background: var(--surface-0);
+	border-right: 1px solid var(--line-soft);
+	backdrop-filter: blur(12px);
+}
+
+.sidebar-link {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.65rem 0.85rem;
+	font-size: 0.85rem;
+	border-radius: 0.7rem;
+	color: var(--text-muted);
+	border: 1px solid transparent;
+	transition: all 180ms ease;
+}
+
+.sidebar-link:hover {
+	color: var(--text-main);
+	background: rgba(15, 30, 53, 0.9);
+	border-color: var(--line-soft);
+}
+
+.sidebar-link.active {
+	color: var(--text-main);
+	background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(22, 163, 74, 0.18));
+	border-color: rgba(56, 189, 248, 0.35);
+	box-shadow: inset 0 1px 0 rgba(230, 238, 251, 0.08);
+}
+
+.panel-card,
+.metric-card {
+	background: var(--surface-1);
+	border: 1px solid var(--line-soft);
+	border-radius: var(--radius-xl);
+	box-shadow: var(--shadow-lg);
+	transition: all 180ms ease;
+}
+
+.panel-card:hover,
+.metric-card:hover {
+	border-color: var(--line-strong);
+	box-shadow: 0 25px 50px rgba(4, 10, 20, 0.5);
+}
+
+.metric-card {
+	padding: 1.1rem;
+}
+
+.table-shell {
+	background: var(--surface-2);
+	border: 1px solid var(--line-soft);
+	border-radius: var(--radius-xl);
+	box-shadow: var(--shadow-lg);
+	transition: all 180ms ease;
+}
+
+.table-shell:hover {
+	border-color: var(--line-strong);
+}
+
+.btn-ui {
+	border: 1px solid transparent;
+	border-radius: 0.7rem;
+	font-size: 0.78rem;
+	font-weight: 600;
+	padding: 0.5rem 0.75rem;
+	transition: all 180ms ease;
+}
+
+.btn-ui:hover {
+	transform: translateY(-1px);
+}
+
+.btn-primary {
+	background: linear-gradient(135deg, #1d4ed8, #0891b2);
+	border-color: rgba(125, 211, 252, 0.35);
+	color: #f8fafc;
+}
+
+.btn-success {
+	background: linear-gradient(135deg, #15803d, #16a34a);
+	border-color: rgba(134, 239, 172, 0.35);
+	color: #f0fdf4;
+}
+
+.btn-danger-soft {
+	background: rgba(127, 29, 29, 0.45);
+	border-color: rgba(248, 113, 113, 0.35);
+	color: #fecaca;
+}
+
+.btn-warn-soft {
+	background: rgba(113, 63, 18, 0.5);
+	border-color: rgba(251, 191, 36, 0.4);
+	color: #fde68a;
+}
+
+.chip {
+	border-radius: 999px;
+	border: 1px solid var(--line-soft);
+	font-size: 0.72rem;
+	padding: 0.2rem 0.55rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.badge-critica {
+	background: rgba(127, 29, 29, 0.45);
+	color: #fca5a5;
+	border-color: rgba(248, 113, 113, 0.38);
+}
+
+.badge-alta {
+	background: rgba(113, 63, 18, 0.5);
+	color: #fde68a;
+	border-color: rgba(251, 191, 36, 0.36);
+}
+
+.badge-media {
+	background: rgba(30, 58, 138, 0.45);
+	color: #bfdbfe;
+	border-color: rgba(96, 165, 250, 0.35);
+}
+
+.pulse-dot {
+	animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+	0%,
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	50% {
+		opacity: 0.45;
+		transform: scale(0.8);
+	}
+}
+
+@media (max-width: 768px) {
+	.app-shell {
+		flex-direction: column;
+	}
+
+	.sidebar-shell {
+		width: 100%;
+		height: auto;
+		position: static;
+		border-right: 0;
+		border-bottom: 1px solid var(--line-soft);
+	}
+}

@@ -1,0 +1,67 @@
+"""
+Perfiles de pacientes para la simulación.
+Cada perfil define rangos base y probabilidad de pico anómalo.
+"""
+
+PERFILES = [
+    {
+        "paciente_id": "PAC-001",
+        "nombre": "Carlos Mendoza",
+        "sala": "UCI-Norte",
+        "dispositivo_id": "SENSOR-UCI-B07",
+        "base_fc": 75, "std_fc": 5,
+        "base_spo2": 97.0, "std_spo2": 0.5,
+        "base_temp": 36.8, "std_temp": 0.2,
+        "base_presion_sistolica": 125, "base_presion_diastolica": 82,
+        "prob_anomalia": 0.04,
+        "tipo_anomalia_forzada": "TAQUICARDIA",
+    },
+    {
+        "paciente_id": "PAC-002",
+        "nombre": "Ana Quispe",
+        "sala": "UCI-Norte",
+        "dispositivo_id": "SENSOR-UCI-B12",
+        "base_fc": 80, "std_fc": 4,
+        "base_spo2": 96.5, "std_spo2": 0.6,
+        "base_temp": 37.0, "std_temp": 0.3,
+        "base_presion_sistolica": 118, "base_presion_diastolica": 78,
+        "prob_anomalia": 0.03,
+        "tipo_anomalia_forzada": "HIPOXEMIA",
+    },
+    {
+        "paciente_id": "PAC-003",
+        "nombre": "Jorge Ramos",
+        "sala": "UCI-Sur",
+        "dispositivo_id": "SENSOR-UCI-A03",
+        "base_fc": 90, "std_fc": 6,
+        "base_spo2": 95.0, "std_spo2": 0.8,
+        "base_temp": 38.0, "std_temp": 0.4,
+        "base_presion_sistolica": 135, "base_presion_diastolica": 88,
+        "prob_anomalia": 0.05,
+        "tipo_anomalia_forzada": "FIEBRE",
+    },
+    {
+        "paciente_id": "PAC-004",
+        "nombre": "Rosa Lima",
+        "sala": "UCI-Sur",
+        "dispositivo_id": "SENSOR-UCI-A09",
+        "base_fc": 68, "std_fc": 3,
+        "base_spo2": 98.0, "std_spo2": 0.3,
+        "base_temp": 36.6, "std_temp": 0.15,
+        "base_presion_sistolica": 115, "base_presion_diastolica": 75,
+        "prob_anomalia": 0.01,
+        "tipo_anomalia_forzada": "BRADICARDIA",
+    },
+    {
+        "paciente_id": "PAC-005",
+        "nombre": "Pedro Choque",
+        "sala": "Cardiología",
+        "dispositivo_id": "SENSOR-CARD-C01",
+        "base_fc": 72, "std_fc": 4,
+        "base_spo2": 97.5, "std_spo2": 0.4,
+        "base_temp": 36.9, "std_temp": 0.2,
+        "base_presion_sistolica": 128, "base_presion_diastolica": 85,
+        "prob_anomalia": 0.02,
+        "tipo_anomalia_forzada": "TAQUICARDIA",
+    },
+]

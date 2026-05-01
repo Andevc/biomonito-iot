@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Dashboard en vivo{% endblock %}
+
+{% block content %}
+<!-- Topbar -->
+<div class="topbar-shell px-4 md:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+  <div>
+    <h1 class="text-lg md:text-xl font-semibold text-white tracking-wide">Dashboard de monitoreo biomedico</h1>
+    <p class="text-xs text-slate-300/80 mt-1">UCI | Tiempo real | DDD con MongoDB y Redis</p>
+  </div>
+  <div class="flex items-center gap-3 text-xs">
+    <div class="chip border-emerald-400/40 text-emerald-300">
+      <div class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></div>
+      <span id="sse-status">Conectando...</span>
+    </div>
+    <span id="ultimo-update" class="text-slate-300/70"></span>
+  </div>
+</div>
+
+<div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+
+  <!-- Métricas globales -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Pacientes activos</p>
+      <p id="m-pacientes" class="text-3xl font-bold text-emerald-400">—</p>
+      <p class="text-xs text-slate-400 mt-1">monitoreados</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Mediciones por minuto</p>
+      <p id="m-mediciones" class="text-3xl font-bold text-white">—</p>
+      <p class="text-xs text-slate-400 mt-1">registros en MongoDB</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Alertas activas</p>
+      <p id="m-alertas" class="text-3xl font-bold text-yellow-400">—</p>
+      <p class="text-xs text-slate-400 mt-1"><span id="m-criticas" class="text-red-400">—</span> criticas</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Cache Redis</p>
+      <p id="m-redis" class="text-3xl font-bold text-blue-400">—</p>
+      <p class="text-xs text-slate-400 mt-1">alertas en memoria</p>
+    </div>
+  </div>
+
+  <!-- Estado general en vivo -->
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
+    <div class="panel-card p-4 h-72 flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-medium">Distribucion de severidad</h2>
+        <span class="text-xs text-slate-400">alertas activas</span>
+      </div>
+      <div class="space-y-4 text-xs flex-1">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-red-300 font-medium">Critica</span>
+            <span id="sev-critica-count" class="font-semibold text-red-400">0</span>
+          </div>
+          <div class="h-2 bg-slate-900/70 rounded-full overflow-hidden border border-slate-700/50">
+            <div id="sev-critica-bar" class="h-full bg-red-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-amber-300 font-medium">Alta</span>
+            <span id="sev-alta-count" class="font-semibold text-amber-400">0</span>
+          </div>
+          <div class="h-2 bg-slate-900/70 rounded-full overflow-hidden border border-slate-700/50">
+            <div id="sev-alta-bar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sky-300 font-medium">Media</span>
+            <span id="sev-media-count" class="font-semibold text-sky-400">0</span>
+          </div>
+          <div class="h-2 bg-slate-900/70 rounded-full overflow-hidden border border-slate-700/50">
+            <div id="sev-media-bar" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card p-4 h-72 flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-medium">Estado clinico rapido</h2>
+        <span class="text-xs text-slate-400">paciente seleccionado</span>
+      </div>
+      <div class="space-y-3 text-sm flex-1 flex flex-col justify-center">
+        <div class="flex items-center justify-between bg-slate-900/30 rounded-lg px-3 py-2.5 border border-slate-700/50 hover:border-slate-600/70 transition-colors">
+          <span class="text-slate-300">Ritmo cardiaco</span>
+          <span id="health-fc" class="chip text-slate-300 border-slate-600">Sin datos</span>
+        </div>
+        <div class="flex items-center justify-between bg-slate-900/30 rounded-lg px-3 py-2.5 border border-slate-700/50 hover:border-slate-600/70 transition-colors">
+          <span class="text-slate-300">SpO2</span>
+          <span id="health-spo2" class="chip text-slate-300 border-slate-600">Sin datos</span>
+        </div>
+        <div class="flex items-center justify-between bg-slate-900/30 rounded-lg px-3 py-2.5 border border-slate-700/50 hover:border-slate-600/70 transition-colors">
+          <span class="text-slate-300">Temperatura</span>
+          <span id="health-temp" class="chip text-slate-300 border-slate-600">Sin datos</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card p-4 h-72 flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-medium">Actividad en vivo</h2>
+        <span class="text-xs text-slate-400">eventos SSE</span>
+      </div>
+      <ul id="live-feed" class="space-y-2 text-xs overflow-y-auto pr-1 flex-1 min-h-0">
+        <li class="text-slate-400">Esperando eventos...</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Selector de paciente compacto en barra horizontal -->
+  <div class="panel-card p-4">
+    <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-end md:items-center">
+      <div>
+        <label class="text-xs text-slate-400 block mb-2 uppercase tracking-wide">Paciente en foco</label>
+        <select id="sel-paciente"
+          class="w-full bg-slate-900/70 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+          <option value="">Seleccionar...</option>
+        </select>
+      </div>
+      <div id="paciente-info" class="hidden grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+        <div class="bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-700/50">
+          <p class="text-slate-400">FC prom.</p>
+          <p id="info-fc" class="font-semibold text-emerald-400">—</p>
+        </div>
+        <div class="bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-700/50">
+          <p class="text-slate-400">SpO2 prom.</p>
+          <p id="info-spo2" class="font-semibold text-blue-400">—</p>
+        </div>
+        <div class="bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-700/50">
+          <p class="text-slate-400">Temp. prom.</p>
+          <p id="info-temp" class="font-semibold text-yellow-400">—</p>
+        </div>
+        <div class="bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-700/50">
+          <p class="text-slate-400">Lecturas</p>
+          <p id="info-total" class="font-semibold text-white">—</p>
+        </div>
+        <div class="bg-slate-900/40 rounded-lg px-3 py-2 border border-slate-700/50">
+          <p class="text-slate-400">Anomalías</p>
+          <p id="info-anomalas" class="font-semibold text-red-400">—</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráficas en 2 columnas iguales más grandes -->
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+    <!-- Gráfica FC -->
+    <div class="panel-card p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">Frecuencia cardíaca (lpm)</h2>
+        <span class="text-xs text-slate-400">ultimos 60s</span>
+      </div>
+      <div class="relative h-72 md:h-80">
+        <canvas id="chart-fc" class="w-full h-full"></canvas>
+      </div>
+    </div>
+
+    <!-- Gráfica SpO2 + Temp -->
+    <div class="panel-card p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">SpO2 (%) y Temperatura (°C)</h2>
+        <span class="text-xs text-slate-400">ultimos 60s</span>
+      </div>
+      <div class="relative h-72 md:h-80">
+        <canvas id="chart-spo2-temp" class="w-full h-full"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráficas analíticas avanzadas -->
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+    <!-- Gráfica SpO2 independiente -->
+    <div class="panel-card p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">SpO2 Independiente (%)</h2>
+        <span class="text-xs text-slate-400">saturación de oxígeno</span>
+      </div>
+      <div class="relative h-72 md:h-80">
+        <canvas id="chart-spo2" class="w-full h-full"></canvas>
+      </div>
+    </div>
+
+    <!-- Gráfica HRV con promedio móvil -->
+    <div class="panel-card p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">Frecuencia Cardíaca con Suavizado</h2>
+        <span class="text-xs text-slate-400">FC real vs promedio móvil</span>
+      </div>
+      <div class="relative h-72 md:h-80">
+        <canvas id="chart-hrv" class="w-full h-full"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráfica Presión Arterial -->
+  <div class="panel-card p-4">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-medium">Presión Arterial (mmHg)</h2>
+      <span class="text-xs text-slate-400">sistólica y diastólica</span>
+    </div>
+    <div class="relative h-72 md:h-80">
+      <canvas id="chart-presion" class="w-full h-full"></canvas>
+    </div>
+  </div>
+
+  <!-- Tabla de alertas activas mejorada -->
+  <div class="table-shell p-4">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="text-sm font-medium">Alertas activas en tiempo real</h2>
+        <p class="text-xs text-slate-400 mt-1">Monitoreo continuo de anomalías detectadas</p>
+      </div>
+      <a href="/alertas" class="text-xs text-emerald-300 hover:text-emerald-200 font-medium">Ver todas →</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-slate-400 uppercase tracking-wider border-b border-slate-700/70 bg-slate-900/30">
+            <th class="pb-3 pr-4">Paciente</th>
+            <th class="pb-3 pr-4">Anomalía</th>
+            <th class="pb-3 pr-4">Valor</th>
+            <th class="pb-3 pr-4">Umbral</th>
+            <th class="pb-3 pr-4">Severidad</th>
+            <th class="pb-3 pr-4">Estado</th>
+            <th class="pb-3 pr-4">Hora</th>
+            <th class="pb-3">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-alertas" class="divide-y divide-slate-700/30">
+          <tr><td colspan="8" class="py-8 text-center text-slate-500">Cargando alertas...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

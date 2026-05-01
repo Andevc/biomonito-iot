@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Paciente {{ paciente_id }}{% endblock %}
+
+{% block content %}
+<div class="topbar-shell px-4 md:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <div>
+    <h1 id="titulo-paciente" class="text-lg md:text-xl font-semibold text-white tracking-wide">Detalle del paciente</h1>
+    <p id="subtitulo-paciente" class="text-xs text-slate-300/80 mt-1">Cargando informacion clinica...</p>
+  </div>
+  <div class="flex flex-wrap gap-2 text-xs">
+    <a href="/pacientes" class="chip border-slate-600 text-slate-200">Volver a pacientes</a>
+    <a id="link-alertas" href="/alertas" class="chip border-amber-500/40 text-amber-200">Alertas</a>
+  </div>
+</div>
+
+<div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Promedio FC</p>
+      <p id="avg-fc" class="text-3xl font-bold text-emerald-400">-</p>
+      <p class="text-xs text-slate-400 mt-1">lpm en 60s</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Promedio SpO2</p>
+      <p id="avg-spo2" class="text-3xl font-bold text-blue-400">-</p>
+      <p class="text-xs text-slate-400 mt-1">porcentaje</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Promedio Temp</p>
+      <p id="avg-temp" class="text-3xl font-bold text-yellow-400">-</p>
+      <p class="text-xs text-slate-400 mt-1">Celsius</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-xs text-slate-300/80 mb-1 uppercase tracking-wide">Alertas activas</p>
+      <p id="active-alerts" class="text-3xl font-bold text-red-400">-</p>
+      <p class="text-xs text-slate-400 mt-1">requieren seguimiento</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)] gap-4 items-stretch">
+    <div class="panel-card p-4 h-full">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">Tendencia reciente</h2>
+        <span class="text-xs text-slate-400">ultimas 20 lecturas</span>
+      </div>
+      <div class="relative h-72 md:h-80">
+        <canvas id="detalle-chart" class="w-full h-full"></canvas>
+      </div>
+    </div>
+
+    <div class="panel-card p-4 flex flex-col h-full">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">Resumen operativo</h2>
+        <span class="text-xs text-slate-400">estado actual</span>
+      </div>
+      <div id="resumen-operativo" class="space-y-2 text-sm h-72 md:h-80 overflow-y-auto pr-1 flex-1">
+        <div class="rounded-xl border border-slate-700/70 bg-slate-900/45 px-3 py-2 text-slate-400">Cargando resumen...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1.25fr)] gap-4 items-start">
+    <div class="panel-card p-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-10rem)] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">Alertas activas</h2>
+        <span id="riesgo-paciente" class="chip border-slate-600 text-slate-200">Sin datos</span>
+      </div>
+      <div class="text-xs text-slate-400 mb-3">Desplaza dentro del panel para revisar todas las alertas sin perder de vista el resto del paciente.</div>
+      <div id="alertas-activas-lista" class="space-y-3 text-sm overflow-y-auto pr-1 flex-1 min-h-0 max-h-[31rem] xl:max-h-none">
+        <div class="rounded-xl border border-slate-700/70 bg-slate-900/45 px-3 py-2 text-slate-400">Cargando alertas...</div>
+      </div>
+    </div>
+
+    <div class="panel-card p-4 xl:max-h-[calc(100vh-10rem)] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-medium">Trazabilidad</h2>
+        <span class="text-xs text-slate-400">mediciones + alertas</span>
+      </div>
+      <div id="timeline-paciente" class="space-y-3 max-h-[31rem] overflow-y-auto pr-1 text-sm flex-1 min-h-0">
+        <div class="rounded-xl border border-slate-700/70 bg-slate-900/45 px-3 py-2 text-slate-400">Cargando trazabilidad...</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const pacienteId = "{{ paciente_id }}";
+let detalleChart = null;
+
+function horaCorta(ts) {
+  return ts ? ts.substring(11, 19) : "-";
+}
+
+function fechaCorta(fecha) {
+  if (!fecha) return "-";
+  const d = new Date(fecha);
+  if (Number.isNaN(d.getTime())) return fecha;
+  return d.toLocaleDateString('es-ES');
+}
+
+function calcularEdad(fechaNacimiento) {
+  if (!fechaNacimiento) return "-";
+  const nacimiento = new Date(fechaNacimiento);
+  if (Number.isNaN(nacimiento.getTime())) return "-";
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - nacimiento.getFullYear();
+  const diffMes = hoy.getMonth() - nacimiento.getMonth();
+  if (diffMes < 0 || (diffMes === 0 && hoy.getDate() < nacimiento.getDate())) {
+    edad -= 1;
+  }
+  return `${edad} años`;
+}
+
+function claseRiesgo(riesgo) {
+  if (riesgo === 'critica') return 'chip border-red-500/40 text-red-200';
+  if (riesgo === 'alta') return 'chip border-amber-500/40 text-amber-200';
+  if (riesgo === 'media') return 'chip border-sky-500/40 text-sky-200';
+  return 'chip border-emerald-500/40 text-emerald-200';
+}
+
+async function resolverAlerta(id) {
+  await fetch(`/api/alertas/${id}/resolver`, { method: 'PATCH' });
+  cargarDetalle();
+}
+
+function renderChart(serie) {
+  const ctx = document.getElementById('detalle-chart').getContext('2d');
+  if (detalleChart) {
+    detalleChart.destroy();
+  }
+  detalleChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: serie.labels || [],
+      datasets: [{
+        label: 'FC (lpm)',
+        data: serie.fc || [],
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,0.08)',
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: true,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 250 },
+      plugins: { legend: { display: true, position: 'top' } },
+      scales: {
+        x: { ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { color: '#334155' } },
+        y: { ticks: { maxTicksLimit: 5 }, grid: { color: '#334155' }, title: { display: true, text: 'lpm', color: '#94a3b8' } },
+      },
+    },
+  });
+}
+
+async function cargarDetalle() {
+  const resp = await fetch(`/api/pacientes/${pacienteId}/detalle`);
+  const data = await resp.json();
+  if (!data.ok) {
+    document.getElementById('titulo-paciente').textContent = 'Paciente no encontrado';
+    document.getElementById('subtitulo-paciente').textContent = 'No se pudo cargar la informacion del paciente.';
+    return;
+  }
+
+  const p = data.paciente || {};
+  const r = data.resumen || {};
+  const alertas = data.alertas_activas || [];
+  const timeline = data.timeline || [];
+
+  document.getElementById('titulo-paciente').textContent = `${p.nombre || 'Paciente'} - ${p.paciente_id || pacienteId}`;
+  document.getElementById('subtitulo-paciente').textContent = `${p.sala || 'Sin sala'} | ${p.dispositivos_ids?.length || 0} sensor(es)`;
+  document.getElementById('link-alertas').href = `/alertas?estado=generada`;
+
+  document.getElementById('avg-fc').textContent = r.avg_fc ?? '-';
+  document.getElementById('avg-spo2').textContent = r.avg_spo2 ?? '-';
+  document.getElementById('avg-temp').textContent = r.avg_temp ?? '-';
+  document.getElementById('active-alerts').textContent = alertas.length;
+
+  const riesgo = alertas.some(a => a.severidad === 'CRITICA') ? 'critica' : alertas.some(a => a.severidad === 'ALTA') ? 'alta' : alertas.length ? 'media' : 'estable';
+  const riesgoEl = document.getElementById('riesgo-paciente');
+  riesgoEl.className = claseRiesgo(riesgo);
+  riesgoEl.textContent = riesgo === 'estable' ? 'Estable' : riesgo.toUpperCase();
+
+  const dispositivos = p.dispositivos_ids?.length || 0;
+  const resumenItems = [
+    ['Paciente', p.nombre || '-'],
+    ['ID', p.paciente_id || '-'],
+    ['Edad', calcularEdad(p.fecha_nacimiento)],
+    ['Genero', p.genero || '-'],
+    ['Sala', p.sala || '-'],
+    ['Dispositivos', String(dispositivos)],
+    ['Nacimiento', fechaCorta(p.fecha_nacimiento)],
+    ['Anomalias', String(r.anomalas ?? 0)],
+  ];
+
+  document.getElementById('resumen-operativo').innerHTML = resumenItems.map(([label, value]) => `
+    <div class="flex items-center justify-between rounded-xl border border-slate-700/70 bg-slate-900/45 px-3 py-2 gap-3">
+      <div class="text-[11px] uppercase tracking-wide text-slate-400 shrink-0">${label}</div>
+      <div class="font-semibold text-white text-right truncate">${value}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('alertas-activas-lista').innerHTML = alertas.length
+    ? alertas.map(a => `
+      <div class="rounded-xl border border-slate-700/70 bg-slate-900/45 p-3 shadow-sm shadow-black/20">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-white">${a.tipo_anomalia}</div>
+            <div class="text-xs text-slate-400 mt-0.5">${a.valor_detectado} vs ${a.umbral_esperado}</div>
+          </div>
+          <span class="chip ${a.severidad === 'CRITICA' ? 'border-red-500/40 text-red-200' : a.severidad === 'ALTA' ? 'border-amber-500/40 text-amber-200' : 'border-sky-500/40 text-sky-200'}">${a.severidad}</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-400">Estado: ${a.estado} | Hora: ${horaCorta(a.timestamp)}</div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button onclick="resolverAlerta('${a.alerta_id}')" class="btn-ui btn-success px-3 py-1.5 text-[11px]">Resolver</button>
+          <a href="/alertas" class="btn-ui btn-primary px-3 py-1.5 text-[11px]">Ir a alertas</a>
+        </div>
+      </div>
+    `).join('')
+    : '<div class="text-slate-400">No hay alertas activas.</div>';
+
+  document.getElementById('timeline-paciente').innerHTML = timeline.length
+    ? timeline.map(item => `
+      <div class="rounded-xl border border-slate-700/70 bg-slate-900/45 p-3 shadow-sm shadow-black/20">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-white">${item.titulo}</div>
+            <div class="text-xs text-slate-400 mt-0.5">${item.detalle}</div>
+          </div>
+          <span class="chip ${item.tipo === 'alerta' ? 'border-amber-500/40 text-amber-200' : 'border-emerald-500/40 text-emerald-200'}">${item.tipo}</span>
+        </div>
+        <div class="mt-2 text-xs text-slate-500">${horaCorta(item.timestamp)} ${item.estado ? `| ${item.estado}` : ''}</div>
+      </div>
+    `).join('')
+    : '<div class="text-slate-400">Sin eventos recientes.</div>';
+
+  renderChart(data.serie || {});
+}
+
+cargarDetalle();
+</script>
+{% endblock %}
